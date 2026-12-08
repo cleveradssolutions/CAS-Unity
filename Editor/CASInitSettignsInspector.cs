@@ -143,7 +143,9 @@ namespace CAS.UEditor
 
             attributionReportEndpointProp = editorSettingsObj.FindProperty("attributionReportEndpoint");
 
-            sdkVersionProp = editorSettingsObj.FindProperty(platform == BuildTarget.iOS ? "sdkVersionIOS" : "sdkVersionAndroid");
+            // Android stores its CAS SDK version override in the dependencies file, not in the editor
+            // settings, so the serialized property exists for iOS only.
+            sdkVersionProp = platform == BuildTarget.iOS ? editorSettingsObj.FindProperty("sdkVersionIOS") : null;
             sdkVersionInited = false;
 
 #if CAS_OVERRIDE_GRADLE_VERSION
@@ -566,10 +568,13 @@ namespace CAS.UEditor
         private void DrawSdkVersion()
         {
             var mediationVersion = dependencyManager != null ? dependencyManager.version : MobileAds.wrapperVersion;
+            bool isAndroid = platform == BuildTarget.Android;
             if (!sdkVersionInited)
             {
-                sdkVersionInput = string.IsNullOrEmpty(sdkVersionProp.stringValue)
-                    ? mediationVersion : sdkVersionProp.stringValue;
+                string stored = isAndroid
+                    ? (dependencyManager != null ? dependencyManager.sdkVersionOverride : "")
+                    : (sdkVersionProp != null ? sdkVersionProp.stringValue : "");
+                sdkVersionInput = string.IsNullOrEmpty(stored) ? mediationVersion : stored;
                 sdkVersionInited = true;
             }
 
@@ -577,7 +582,8 @@ namespace CAS.UEditor
             sdkVersionInput = EditorGUILayout.TextField(
                 HelpStyles.GetContent("CAS SDK Version",
                     tooltip: "The CAS base SDK version used in the generated native dependencies for " + platform +
-                    ". A value lower than the Mediation.list version or an invalid one is replaced by it."),
+                    ". A value lower than the Mediation.list version or an invalid one is replaced by it." +
+                    (isAndroid ? " Stored only in the Android dependencies file." : "")),
                 sdkVersionInput);
             if (GUILayout.Button("Save", GUILayout.ExpandWidth(false)))
             {
@@ -586,7 +592,19 @@ namespace CAS.UEditor
                     Debug.LogWarning(Utils.logTag + "CAS SDK Version '" + sdkVersionInput +
                         "' is invalid or lower than Mediation.list, replaced with " + resolved);
                 sdkVersionInput = resolved;
-                sdkVersionProp.stringValue = resolved;
+                if (isAndroid)
+                {
+                    if (dependencyManager != null)
+                    {
+                        // An override equal to the default is cleared so no custom marker is written.
+                        dependencyManager.sdkVersionOverride = resolved == mediationVersion ? "" : resolved;
+                        dependencyManager.WriteConsolidated(BuildTarget.Android);
+                    }
+                }
+                else if (sdkVersionProp != null)
+                {
+                    sdkVersionProp.stringValue = resolved;
+                }
                 DependencyManager.isDirt = true;
                 GUI.FocusControl(null);
             }

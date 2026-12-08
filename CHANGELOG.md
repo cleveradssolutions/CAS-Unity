@@ -1,5 +1,11 @@
 # CAS.AI Unity Plugin Change Log
 
+# [Unreleased]
+- [Android] The CAS Gradle Plugin now configures the integration natively: the Google App ID and the CAS remote settings file are no longer injected by the Unity plugin at build time.
+- [Android] Added an optional custom version field per adapter in the settings window. The version is stored only in the dependencies file and written to the CAS Gradle Plugin configuration; leaving it empty uses the version shipped with the CAS SDK.
+- [Android] The CAS SDK version override and the CAS Gradle Plugin version are now stored only in the dependencies file. When the plugin version changes, the dependencies file is rebuilt without custom CAS SDK and adapter versions, keeping the installed adapters and solutions.
+- [iOS] The CAS remote settings (cas_settings / Google App ID) are now fetched during post-build instead of pre-build.
+
 # [4.8.5-beta1] - 2026-11-19
 - Updated the [Android SDK to 4.8.5-beta1](https://github.com/cleveradssolutions/CAS-Android/releases) and [iOS SDK to 4.8.5-beta1](https://github.com/cleveradssolutions/CAS-iOS/releases).
 

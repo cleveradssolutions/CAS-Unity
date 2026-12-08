@@ -23,10 +23,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
 using UnityEngine;
+using UnityEngine.Networking;
 
 #if UNITY_2019_3_OR_NEWER
 using UnityEditor.iOS.Xcode.Extensions;
@@ -51,6 +53,9 @@ namespace CAS.UEditor
             var initSettings = CASEditorUtils.GetSettingsAsset(BuildTarget.iOS, false);
             var editorSettings = CASEditorSettings.Load();
             var depManager = DependencyManager.Create(BuildTarget.iOS, Audience.Mixed, true);
+
+            // Fetch CAS remote settings before the config file is embedded and the Google App ID is set below.
+            UpdateRemoteConfig(initSettings, depManager);
 
             EditXCProject(buildPath, unityProjectName, (project) =>
             {
@@ -183,6 +188,134 @@ namespace CAS.UEditor
                 Debug.LogException(e);
             }
         }
+
+        #region Remote config
+        // Fetches and caches the iOS CAS remote settings (cas_settings) at build time. Moved here from
+        // CASPreprocessBuild and scoped to iOS; Android gets its settings from the CAS Gradle Plugin.
+        private static void UpdateRemoteConfig(CASInitSettings settings, DependencyManager deps)
+        {
+            if (!settings || deps == null)
+                return;
+
+            if (settings.managersCount == 0 || string.IsNullOrEmpty(settings.GetManagerId(0)))
+            {
+                CASEditorUtils.StopBuildWithMessage("Settings did not find manager IDs for iOS platform. " +
+                    "For a successful build, you need to specify at least one ID that you use in the project. " +
+                    "To test integration, you can use test mode with 'demo' manager id.", BuildTarget.iOS);
+                return;
+            }
+
+            string appId = null;
+            string updateSettingsError = "";
+            bool appIdRequired = !settings.IsTestAdMode() && deps.FindGoogleAds().IsInstalled();
+            for (int i = 0; i < settings.managersCount; i++)
+            {
+                var casId = settings.GetManagerId(i);
+                if (casId == null || casId.Length < 5)
+                    continue;
+                try
+                {
+                    AdRemoteConfig data = DownloadRemoteSettings(casId, appIdRequired);
+                    if (string.IsNullOrEmpty(appId))
+                        appId = data.admob_app_id;
+                }
+                catch (Exception e)
+                {
+                    updateSettingsError = e.Message;
+                }
+            }
+            if (!appIdRequired || !string.IsNullOrEmpty(appId))
+                return;
+
+            const string title = "Update CAS remote settings";
+            int dialogResponse = 0;
+            var targetId = settings.GetManagerId(0);
+
+            var message = updateSettingsError +
+                "\nPlease try using a real CAS identifier in the CAS Settings Window first, otherwise contact support." +
+                "\nIf you haven't created a CAS account and registered an app yet, use Test Ads mode to continue build.";
+
+            Debug.LogError(CASEditorUtils.logTag + message);
+            if (!CASEditorUtils.IsBatchMode())
+                dialogResponse = EditorUtility.DisplayDialogComplex(title, message,
+                    "Continue", "Cancel Build", "Select configuration");
+
+            if (dialogResponse == 0)
+                return;
+
+            if (dialogResponse == 1)
+            {
+                CASEditorUtils.StopBuildWithMessage("Build canceled", BuildTarget.iOS);
+                return;
+            }
+
+            string openPath = "";
+            try
+            {
+                var fileName = AdRemoteConfig.GetResourcesFileName(targetId);
+                openPath = EditorUtility.OpenFilePanelWithFilters(
+                   "Select " + fileName + " file for build", "", new[] { fileName, "json" });
+                if (!string.IsNullOrEmpty(openPath))
+                {
+                    var config = AdRemoteConfig.ReadFromFile(openPath);
+                    if (config.IsValid(appIdRequired))
+                    {
+                        config.Save(AdRemoteConfig.GetCachePath(BuildTarget.iOS, targetId));
+                        return;
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+            CASEditorUtils.StopBuildWithMessage("Open invalid config file: " + openPath, BuildTarget.iOS);
+        }
+
+        private static AdRemoteConfig DownloadRemoteSettings(string casId, bool appIdRequired)
+        {
+            const string title = "Update CAS remote configuration";
+
+            var cachePath = AdRemoteConfig.GetCachePath(BuildTarget.iOS, casId);
+            try
+            {
+                if (File.Exists(cachePath) && File.GetLastWriteTime(cachePath).AddHours(3) > DateTime.Now)
+                {
+                    var data = AdRemoteConfig.ReadFromFile(cachePath);
+                    if (data.IsValid(appIdRequired))
+                        return data;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning(CASEditorUtils.logTag + e.Message);
+            }
+
+            var urlBuilder = new StringBuilder("https://promo.psvgamestudio.com/cas-settings.php?apply=config&platform=1")
+                .Append("&bundle=").Append(UnityWebRequest.EscapeURL(casId));
+
+            using (var request = new EditorWebRequest(urlBuilder.ToString())
+                .WithProgress(title)
+                .StartSync())
+            {
+                if (request.responseCode == 204)
+                    throw new Exception("'" + casId + "' is not registered in CAS for iOS");
+
+                var content = request.ReadContent();
+                if (string.IsNullOrEmpty(content))
+                    throw new Exception("Connect to server for '" + casId +
+                        "' is failed with error: " + request.responseCode + " - " + request.error);
+
+                var data = AdRemoteConfig.ReadFromJson(content);
+                if (data.IsValid(appIdRequired))
+                {
+                    data.Save(cachePath);
+                    return data;
+                }
+            }
+            throw new Exception("The configuration for '" + casId + "' is not valid, please contact support for additional information.");
+        }
+        #endregion
 
         #region Info PList
         private static void EditPList(string root, Action<PlistDocument> action)

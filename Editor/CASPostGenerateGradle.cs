@@ -91,8 +91,7 @@ namespace CAS.UEditor
             UpdateGradleBuild(path);
             AddCASGradlePlugin(path, initSettings, editorSettings);
             UpdateGradleProperties(path);
-            UpdateAppManifest(path, initSettings, editorSettings, depManager);
-            AddCASConfigResources(path, initSettings);
+            UpdateAppManifest(path, initSettings, editorSettings);
         }
 
         private void UpdateGradleWrapper(string path, CASEditorSettings editorSettings)
@@ -355,19 +354,20 @@ namespace CAS.UEditor
                     repoUrls.Add(url);
             }
 
-            string casVersion = null;
+            // The plugin version is recorded separately from the CAS SDK version (which may be overridden).
+            var pluginVersion = Dependency.FindVersionInConsolidated(File.ReadAllText(xmlPath), Dependency.pluginMarkerName);
+            if (string.IsNullOrEmpty(pluginVersion))
+                pluginVersion = MobileAds.wrapperVersion;
+
             var includeFlags = new List<string>();
-            var adapterFlags = new List<string>();
+            var adapterFlags = new List<KeyValuePair<string, string>>();
             foreach (var element in xml.Descendants("casAdapter"))
             {
                 var name = (string)element.Attribute("name");
                 if (string.IsNullOrEmpty(name))
                     continue;
                 if (name == Dependency.adBaseName)
-                {
-                    casVersion = (string)element.Attribute("version");
                     continue;
-                }
                 string include;
                 if (casSolutionToInclude.TryGetValue(name, out include))
                 {
@@ -376,17 +376,14 @@ namespace CAS.UEditor
                 }
                 string dsl;
                 if (casAdapterToDsl.TryGetValue(name, out dsl))
-                    adapterFlags.Add(dsl);
+                    adapterFlags.Add(new KeyValuePair<string, string>(dsl, (string)element.Attribute("version")));
                 else
                     Debug.LogWarning(Utils.logTag + "No CAS Gradle Plugin mapping for adapter: " + name);
             }
 
-            if (string.IsNullOrEmpty(casVersion))
-                casVersion = MobileAds.wrapperVersion;
-
             // Disabled: EDM adds the repositories via the base androidPackage.
             // AddMavenRepositories(path, repoUrls);
-            AddPluginClasspath(path, casVersion);
+            AddPluginClasspath(path, pluginVersion);
             ApplyCASPlugin(path, initSettings, editorSettings, includeFlags, adapterFlags);
         }
 
@@ -477,7 +474,7 @@ namespace CAS.UEditor
         }
 
         private void ApplyCASPlugin(string path, CASInitSettings initSettings, CASEditorSettings editorSettings,
-            List<string> includeFlags, List<string> adapterFlags)
+            List<string> includeFlags, List<KeyValuePair<string, string>> adapterFlags)
         {
             var gradlePath = Path.Combine(path, "build.gradle");
             if (!File.Exists(gradlePath))
@@ -509,7 +506,11 @@ namespace CAS.UEditor
             {
                 block.AppendLine("    adapters {");
                 foreach (var adapter in adapterFlags)
-                    block.Append("        ").Append(adapter).AppendLine(" = true");
+                {
+                    // A custom version replaces `true` so the CAS Gradle Plugin overrides the adapter version.
+                    var value = string.IsNullOrEmpty(adapter.Value) ? "true" : "\"" + adapter.Value + "\"";
+                    block.Append("        ").Append(adapter.Key).Append(" = ").AppendLine(value);
+                }
                 block.AppendLine("    }");
             }
             block.AppendLine("}");
@@ -567,37 +568,7 @@ namespace CAS.UEditor
         }
 
 
-        private void AddCASConfigResources(string path, CASInitSettings initSettings)
-        {
-            if (!initSettings) return;
-
-            var rootPath = Path.Combine(path, "src/main/res/raw");
-            if (!Directory.Exists(rootPath))
-                Directory.CreateDirectory(rootPath);
-
-            for (int i = 0; i < initSettings.managersCount; i++)
-            {
-                string cachePath = AdRemoteConfig.GetCachePath(BuildTarget.Android, initSettings.GetManagerId(i));
-                if (File.Exists(cachePath))
-                {
-                    try
-                    {
-                        string fileName = AdRemoteConfig.GetResourcesFileName(initSettings.GetManagerId(i));
-                        File.Copy(cachePath, Path.Combine(rootPath, fileName), true);
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogWarning(Utils.logTag + "Copy Config resources to Android Project failed: " + e.ToString());
-                    }
-                }
-                else if (initSettings.GetManagerId(i) != "demo")
-                {
-                    Utils.Log("Not found config file: " + cachePath);
-                }
-            }
-        }
-
-        private void UpdateAppManifest(string path, CASInitSettings initSettings, CASEditorSettings editorSettings, DependencyManager depManager)
+        private void UpdateAppManifest(string path, CASInitSettings initSettings, CASEditorSettings editorSettings)
         {
             string manifestPath = Path.Combine(path, "src/main/AndroidManifest.xml");
             if (!File.Exists(manifestPath))
@@ -649,14 +620,7 @@ namespace CAS.UEditor
                 permissionAdIdElem.SetAttributeValue(toolsNode, null);
             }
 
-            var metaDataElems = appElem.Descendants()
-                .Where(element => element.Name.LocalName.Equals("meta-data"));
-
-            var googleAppId = AdRemoteConfig.FindGADAppId(initSettings, depManager);
-            if (!string.IsNullOrEmpty(googleAppId))
-            {
-                UpdateMetaData(appElem, metaDataElems, "com.google.android.gms.ads.APPLICATION_ID", googleAppId);
-            }
+            // The Google App ID is applied natively by the CAS Gradle Plugin, not injected here.
             manifest.Save(manifestPath);
         }
 
@@ -664,23 +628,6 @@ namespace CAS.UEditor
         {
             var attribute = element.Attribute(androidNamespace + "name");
             return attribute != null && attribute.Value == name;
-        }
-
-        private void UpdateMetaData(XElement appElem, IEnumerable<XElement> metaDataElements, string name, string value)
-        {
-            foreach (var element in metaDataElements)
-            {
-                if (IsElementName(element, name))
-                {
-                    element.SetAttributeValue(androidNamespace + "value", value);
-                    return;
-                }
-            }
-            appElem.Add(
-                new XElement("meta-data",
-                    new XAttribute(androidNamespace + "name", name),
-                    new XAttribute(androidNamespace + "value", value))
-            );
         }
 
         private bool AddResolutionStrategy(string stategyLine, List<string> lines)

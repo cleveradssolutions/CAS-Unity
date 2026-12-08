@@ -254,6 +254,12 @@ namespace CAS.UEditor
         public Label labels = Label.Banner | Label.Inter | Label.Reward;
 
         public string installedVersion { get; set; }
+        /// <summary>
+        /// Android only: a custom adapter version typed by the user that overrides the version
+        /// shipped with the CAS SDK. Empty means the default (CAS-shipped) version is used.
+        /// Stored only in the Android dependencies file (the <c>casAdapter</c> version attribute).
+        /// </summary>
+        public string overrideVersion { get; set; }
         public bool isNewer { get; set; }
         /// <summary>
         /// Is required for another dependency

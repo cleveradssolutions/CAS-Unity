@@ -4,11 +4,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
-using UnityEngine.Networking;
 
 #if UNITY_2018_1_OR_NEWER
 using UnityEditor.Build.Reporting;
@@ -92,8 +90,8 @@ namespace CAS.UEditor
 
             RemoveDeprecatedAssets();
 
-            UpdateRemoteConfig(settings, target, deps);
-
+            // CAS remote settings are no longer fetched here: iOS does it in CASPostprocessBuild,
+            // Android relies on the CAS Gradle Plugin.
             if (target == BuildTarget.Android)
                 ConfigureAndroid(settings, editorSettings);
             else if (target == BuildTarget.iOS)
@@ -186,127 +184,6 @@ namespace CAS.UEditor
 #endif
         }
 
-        private static void UpdateRemoteConfig(CASInitSettings settings, BuildTarget platform, DependencyManager deps)
-        {
-            if (settings.managersCount == 0 || string.IsNullOrEmpty(settings.GetManagerId(0)))
-            {
-                Utils.StopBuildWithMessage("Settings did not find manager IDs for " + platform.ToString() +
-                    " platform. For a successful build, you need to specify at least one ID" +
-                    " that you use in the project. To test integration, you can use test mode with 'demo' manager id.", platform);
-            }
-
-            string appId = null;
-            string updateSettingsError = "";
-            bool appIdRequired = !settings.IsTestAdMode() && deps.FindGoogleAds().IsInstalled();
-            for (int i = 0; i < settings.managersCount; i++)
-            {
-                var casId = settings.GetManagerId(i);
-                if (casId == null || casId.Length < 5)
-                    continue;
-                try
-                {
-                    AdRemoteConfig data = DownloadRemoteSettings(casId, platform, appIdRequired);
-                    if (string.IsNullOrEmpty(appId))
-                        appId = data.admob_app_id;
-                }
-                catch (Exception e)
-                {
-                    updateSettingsError = e.Message;
-                }
-            }
-            if (!appIdRequired || !string.IsNullOrEmpty(appId))
-                return;
-
-            const string title = "Update CAS remote settings";
-            int dialogResponse = 0;
-            var targetId = settings.GetManagerId(0);
-
-            var message = updateSettingsError +
-                "\nPlease try using a real CAS identifier in the CAS Settings Window first, otherwise contact support." +
-                "\nIf you haven't created a CAS account and registered an app yet, use Test Ads mode to continue build.";
-
-            Debug.LogError(Utils.logTag + message);
-            if (!Utils.IsBatchMode())
-                dialogResponse = EditorUtility.DisplayDialogComplex(title, message,
-                    "Continue", "Cancel Build", "Select configuration");
-
-            if (dialogResponse == 0)
-                return;
-
-            if (dialogResponse == 1)
-            {
-                Utils.StopBuildWithMessage("Build canceled");
-                return;
-            }
-
-            string openPath = "";
-            try
-            {
-                var fileName = AdRemoteConfig.GetResourcesFileName(targetId);
-                openPath = EditorUtility.OpenFilePanelWithFilters(
-                   "Select " + fileName + " file for build", "", new[] { fileName, "json" });
-                if (!string.IsNullOrEmpty(openPath))
-                {
-                    var config = AdRemoteConfig.ReadFromFile(openPath);
-                    if (config.IsValid(appIdRequired))
-                    {
-                        config.Save(AdRemoteConfig.GetCachePath(platform, targetId));
-                        return;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-            }
-            Utils.StopBuildWithMessage("Open invalid config file: " + openPath);
-            return;
-        }
-
-        private static AdRemoteConfig DownloadRemoteSettings(string casId, BuildTarget platform, bool appIdRequired)
-        {
-            const string title = "Update CAS remote configuration";
-
-            var cachePath = AdRemoteConfig.GetCachePath(platform, casId);
-            try
-            {
-                if (File.Exists(cachePath) && File.GetLastWriteTime(cachePath).AddHours(3) > DateTime.Now)
-                {
-                    var data = AdRemoteConfig.ReadFromFile(cachePath);
-                    if (data.IsValid(appIdRequired))
-                        return data;
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning(Utils.logTag + e.Message);
-            }
-
-            var urlBuilder = new StringBuilder("https://promo.psvgamestudio.com/cas-settings.php?apply=config&platform=")
-                .Append(platform == BuildTarget.Android ? 0 : 1)
-                .Append("&bundle=").Append(UnityWebRequest.EscapeURL(casId));
-
-            using (var request = new EditorWebRequest(urlBuilder.ToString())
-                .WithProgress(title)
-                .StartSync())
-            {
-                if (request.responseCode == 204)
-                    throw new Exception("'" + casId + "' is not registered in CAS for " + platform.ToString());
-
-                var content = request.ReadContent();
-                if (string.IsNullOrEmpty(content))
-                    throw new Exception("Connect to server for '" + casId +
-                        "' is failed with error: " + request.responseCode + " - " + request.error);
-
-                var data = AdRemoteConfig.ReadFromJson(content);
-                if (data.IsValid(appIdRequired))
-                {
-                    data.Save(cachePath);
-                    return data;
-                }
-            }
-            throw new Exception("The configuration for '" + casId + "' is not valid, please contact support for additional information.");
-        }
     }
 }
 #endif

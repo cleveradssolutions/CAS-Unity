@@ -13,18 +13,22 @@ namespace CAS.UEditor
         public bool buildPreprocessEnabled = true;
 
         /// <summary>
-        /// Overrides the CAS base SDK version used in the generated native dependencies, per platform.
+        /// Overrides the CAS base SDK version used in the generated native iOS dependencies.
         /// Empty, invalid, or lower than the Mediation.list version falls back to Mediation.list.
         /// </summary>
-        public string sdkVersionAndroid = "";
+        /// <remarks>
+        /// The Android CAS SDK version override is no longer stored here: it lives only in the
+        /// Android dependencies file (see <c>DependencyManager.sdkVersionOverride</c>).
+        /// </remarks>
         public string sdkVersionIOS = "";
 
         /// <summary>
         /// The overriding CAS SDK version entered for the given platform, if any.
+        /// Android returns empty here because its override is stored in the dependencies file.
         /// </summary>
         public string GetSdkVersion(BuildTarget platform)
         {
-            return platform == BuildTarget.iOS ? sdkVersionIOS : sdkVersionAndroid;
+            return platform == BuildTarget.iOS ? sdkVersionIOS : "";
         }
 
         public Permission permissionAdId = Permission.Auto;
