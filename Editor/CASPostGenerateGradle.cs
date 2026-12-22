@@ -41,6 +41,11 @@ Unity Version               | Gradle  | AGP
 // YSO Network version 1.3.1 required AGP 8+ to build.
 // So we force downgradle adapter to 'com.cleveradssolutions:ysonetwork:1.2.9.1'
 #define CAS_DOWNGRADE_YSO_SDK
+
+// Moloco and Bidease depend on Ktor 3.x, which pulls slf4j-api 2.0.x.
+// The slf4j 2.0.x Multi-Release module-info.class breaks D8 on the old Gradle in Unity 2022.
+// So we force slf4j to the plain 1.7.36 jar that dexes.
+#define CAS_DOWNGRADE_SLF4J
 #endif
 
 #if !UNITY_2021_3_OR_NEWER
@@ -261,6 +266,10 @@ namespace CAS.UEditor
 #endif
 #if CAS_DONWGRADE_VERVE_SDK
                 strategies.Add(AdNetwork.Verve, "force 'com.cleveradssolutions:verve:3.7.1.0'");
+#endif
+#if CAS_DOWNGRADE_SLF4J
+                strategies.Add(AdNetwork.Moloco, "force 'org.slf4j:slf4j-api:1.7.36'");
+                strategies.Add(AdNetwork.Bidease, "force 'org.slf4j:slf4j-api:1.7.36'");
 #endif
                 foreach (var adapter in strategies)
                 {
