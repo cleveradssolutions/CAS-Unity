@@ -41,6 +41,11 @@ Unity Version               | Gradle  | AGP
 // YSO Network version 1.3.1 required AGP 8+ to build.
 // So we force downgradle adapter to 'com.cleveradssolutions:ysonetwork:1.2.9.1'
 #define CAS_DOWNGRADE_YSO_SDK
+
+// DisplayIO SDK pulls the transitive com.brandio.ads:fb-adapter, its Facebook/Meta bridge.
+// fb-adapter breaks D8 on the old Gradle in Unity 2022 and is dead weight after the Facebook rollback.
+// So we exclude it.
+#define CAS_EXCLUDE_DISPLAYIO_FB
 #endif
 
 #if !UNITY_2021_3_OR_NEWER
@@ -273,6 +278,16 @@ namespace CAS.UEditor
                         }
                     }
                 }
+#if CAS_EXCLUDE_DISPLAYIO_FB
+                if (depManager.Find(AdNetwork.DisplayIO).IsInstalled())
+                {
+                    if (AddConfigurationExclude("exclude group: 'com.brandio.ads', module: 'fb-adapter'", linesList))
+                    {
+                        updated = true;
+                        lines = linesList.ToArray();
+                    }
+                }
+#endif
             }
 
             if (updated)
@@ -501,6 +516,40 @@ namespace CAS.UEditor
                             "        resolutionStrategy {",
                             "          " + stategyLine,
                             "        }",
+                            "    }",
+                            "}"
+                        });
+                }
+                return true;
+            }
+            return false;
+        }
+
+        private bool AddConfigurationExclude(string excludeLine, List<string> lines)
+        {
+            var lineNotFound = true;
+            var blockLineNum = -1;
+            for (var i = 0; lineNotFound && i < lines.Count; i++)
+            {
+                if (lines[i].Contains("configurations.all"))
+                    blockLineNum = i + 1;
+                else if (lines[i].Contains(excludeLine))
+                    lineNotFound = false;
+            }
+            if (lineNotFound)
+            {
+                if (blockLineNum > 0)
+                {
+                    lines.Insert(blockLineNum, "        " + excludeLine);
+                }
+                else
+                {
+                    lines.AddRange(new string[] {
+                            "",
+                            "// The CAS Unity Plugin excludes an incompatible transitive dependency",
+                            "allprojects {",
+                            "    configurations.all {",
+                            "        " + excludeLine,
                             "    }",
                             "}"
                         });
