@@ -562,6 +562,7 @@ namespace CAS.UEditor
                 return;
 
             DependencyManager.isDirt = true;
+            if (require == AdNetwork.Unknown) return;
             var requireItem = mediation.Find(require);
             if (requireItem != null)
             {

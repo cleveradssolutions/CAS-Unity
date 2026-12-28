@@ -41,6 +41,20 @@ Unity Version               | Gradle  | AGP
 // YSO Network version 1.3.1 required AGP 8+ to build.
 // So we force downgradle adapter to 'com.cleveradssolutions:ysonetwork:1.2.9.1'
 #define CAS_DOWNGRADE_YSO_SDK
+
+// DisplayIO SDK pulls the transitive com.brandio.ads:fb-adapter, its Facebook/Meta bridge.
+// fb-adapter breaks D8 on the old Gradle in Unity 2022 and is dead weight after the Facebook rollback.
+// So we exclude it.
+#define CAS_EXCLUDE_DISPLAYIO_FB
+
+// Moloco and Bidease depend on Ktor 3.x, which pulls slf4j-api 2.0.x.
+// The slf4j 2.0.x Multi-Release module-info.class breaks D8 on the old Gradle in Unity 2022.
+// So we force slf4j to the plain 1.7.36 jar that dexes.
+#define CAS_DOWNGRADE_SLF4J
+
+// Google AdMob Next Gen SDK depends to 'androidx.javascriptengine:javascriptengine:1.1.1' requires Android Gradle plugin 8.1.1 or higher.
+// https://github.com/googleads/googleads-mobile-unity/blob/main/source/plugin/Assets/Plugins/Android/GoogleMobileAdsPlugin.androidlib/next_gen_resolution_strategy.gradle
+#define CAS_DOWNGRADE_GAD_NEXT_DEPS
 #endif
 
 #if !UNITY_2021_3_OR_NEWER
@@ -235,48 +249,45 @@ namespace CAS.UEditor
 #endif
             }
 
-            var linesList = new List<string>(lines);
+            var editor = new GradleConfigurationEditor(lines, depManager);
 
 #if CAS_FORCE_AD_ID_VERSION
             var useAdvertiserId = !editorSettings.isUseAdvertiserIdLimited(initSettings.defaultAudienceTagged);
             if ((int)PlayerSettings.Android.minSdkVersion < 26 && useAdvertiserId)
             {
-                const string forceAdIdVersion = "force 'com.google.android.gms:play-services-ads-identifier:18.1.0'";
-                if (AddResolutionStrategy(forceAdIdVersion, linesList))
-                {
-                    updated = true;
-                    lines = linesList.ToArray();
-                }
+                const string forceAdIdVersion = "com.google.android.gms:play-services-ads-identifier:18.1.0";
+                editor.ForceVersion(forceAdIdVersion);
             }
 #endif
 
             if (currVersion < new System.Version(8, 0, 0))
             {
-                var strategies = new Dictionary<AdNetwork, string>();
 #if CAS_DOWNGRADE_META_SDK
-                strategies.Add(AdNetwork.AudienceNetwork, "force 'com.facebook.android:audience-network-sdk:6.20.0'");
+                editor.ForceVersion(AdNetwork.AudienceNetwork, "com.facebook.android:audience-network-sdk:6.20.0");
 #endif
 #if CAS_DOWNGRADE_YSO_SDK
-                strategies.Add(AdNetwork.YsoNetwork, "force 'com.cleveradssolutions:ysonetwork:1.2.9.1'");
+                editor.ForceVersion(AdNetwork.YsoNetwork, "com.cleveradssolutions:ysonetwork:1.2.9.1");
 #endif
 #if CAS_DONWGRADE_VERVE_SDK
-                strategies.Add(AdNetwork.Verve, "force 'com.cleveradssolutions:verve:3.7.1.0'");
+                editor.ForceVersion(AdNetwork.Verve, "com.cleveradssolutions:verve:3.7.1.0");
 #endif
-                foreach (var adapter in strategies)
-                {
-                    if (depManager.Find(adapter.Key).IsInstalled())
-                    {
-                        if (AddResolutionStrategy(adapter.Value, linesList))
-                        {
-                            updated = true;
-                            lines = linesList.ToArray();
-                        }
-                    }
-                }
+#if CAS_DOWNGRADE_SLF4J
+                editor.ForceVersion(AdNetwork.Moloco, "org.slf4j:slf4j-api:1.7.36");
+                editor.ForceVersion(AdNetwork.Bidease, "org.slf4j:slf4j-api:1.7.36");
+#endif
+#if CAS_DOWNGRADE_GAD_NEXT_DEPS
+                editor.ForceVersion(AdNetwork.GoogleAds, "androidx.annotation:annotation-experimental:1.4.1");
+                editor.ForceVersion(AdNetwork.GoogleAds, "androidx.javascriptengine:javascriptengine:1.0.0-beta01");
+                editor.ForceVersion(AdNetwork.GoogleAds, "androidx.webkit:webkit:1.12.0");
+                editor.ForceVersion(AdNetwork.GoogleAds, "com.google.errorprone:error_prone_annotations:2.23.0");
+#endif
+#if CAS_EXCLUDE_DISPLAYIO_FB
+                editor.Exclude(AdNetwork.DisplayIO, "com.brandio.ads", "fb-adapter");
+#endif
             }
 
-            if (updated)
-                File.WriteAllLines(gradlePath, lines);
+            if (updated || editor.updated)
+                File.WriteAllLines(gradlePath, editor.lines);
         }
 
         private void UpdateGradleBuild(string path)
@@ -474,42 +485,6 @@ namespace CAS.UEditor
             );
         }
 
-        private bool AddResolutionStrategy(string stategyLine, List<string> lines)
-        {
-            var lineNotFound = true;
-            var blockLineNum = -1;
-            for (var i = 0; lineNotFound && i < lines.Count; i++)
-            {
-                if (lines[i].Contains("resolutionStrategy"))
-                    blockLineNum = i + 1;
-                else if (lines[i].Contains(stategyLine))
-                    lineNotFound = false;
-            }
-            if (lineNotFound)
-            {
-                if (blockLineNum > 0)
-                {
-                    lines.Insert(blockLineNum, "          " + stategyLine);
-                }
-                else
-                {
-                    lines.AddRange(new string[] {
-                            "",
-                            "// The CAS Unity Plugin adds the following resolution strategy",
-                            "allprojects {",
-                            "    configurations.all {",
-                            "        resolutionStrategy {",
-                            "          " + stategyLine,
-                            "        }",
-                            "    }",
-                            "}"
-                        });
-                }
-                return true;
-            }
-            return false;
-        }
-
         private Version GetFixedGradlePluginVersion(Version current)
         {
 #if CAS_FIX_AGP_MINOR_VERSION || CASDeveloper
@@ -556,6 +531,101 @@ namespace CAS.UEditor
             }
 #endif
             return null;
+        }
+
+        private class GradleConfigurationEditor
+        {
+            public readonly List<string> lines;
+            public bool updated;
+            private readonly DependencyManager depManager;
+
+            public GradleConfigurationEditor(string[] lines, DependencyManager depManager)
+            {
+                this.lines = new List<string>(lines);
+                this.depManager = depManager;
+            }
+
+            public void ForceVersion(AdNetwork network, string dependency)
+            {
+                if (depManager.Find(network).IsInstalled())
+                    AddResolution("force '" + dependency + "'");
+            }
+
+            public void AddResolution(string strategyLine)
+            {
+                var lineNotFound = true;
+                var blockLineNum = -1;
+                for (var i = 0; lineNotFound && i < lines.Count; i++)
+                {
+                    if (lines[i].Contains("resolutionStrategy"))
+                        blockLineNum = i + 1;
+                    else if (lines[i].Contains(strategyLine))
+                        lineNotFound = false;
+                }
+                if (lineNotFound)
+                {
+                    if (blockLineNum > 0)
+                    {
+                        lines.Insert(blockLineNum, "          " + strategyLine);
+                    }
+                    else
+                    {
+                        lines.AddRange(new string[] {
+                                "",
+                                "// The CAS Unity Plugin adds the following resolution strategy",
+                                "allprojects {",
+                                "    configurations.all {",
+                                "        resolutionStrategy {",
+                                "          " + strategyLine,
+                                "        }",
+                                "    }",
+                                "}"
+                            });
+                    }
+                    updated = true;
+                }
+            }
+
+            public void Exclude(AdNetwork network, string group, string module)
+            {
+                if (depManager.Find(network).IsInstalled())
+                {
+                    AddLine("exclude group: '" + group + "', module: '" + module + "'");
+                }
+            }
+
+            public void AddLine(string line)
+            {
+                var lineNotFound = true;
+                var blockLineNum = -1;
+                for (var i = 0; lineNotFound && i < lines.Count; i++)
+                {
+                    if (lines[i].Contains("configurations.all"))
+                        blockLineNum = i + 1;
+                    else if (lines[i].Contains(line))
+                        lineNotFound = false;
+                }
+                if (lineNotFound)
+                {
+                    if (blockLineNum > 0)
+                    {
+                        lines.Insert(blockLineNum, "        " + line);
+                    }
+                    else
+                    {
+                        lines.AddRange(new string[] {
+                                "",
+                                "// The CAS Unity Plugin excludes an incompatible transitive dependency",
+                                "allprojects {",
+                                "    configurations.all {",
+                                "        " + line,
+                                "    }",
+                                "}"
+                            });
+                    }
+                    updated = true;
+                }
+            }
         }
     }
 }

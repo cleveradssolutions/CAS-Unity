@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace CAS
 {
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Privacy-Regulations" )]
+    [WikiPage( "https://cleveradssolutions.docs.page/docs/unity/privacy-regulations" )]
     public enum ConsentStatus
     {
         /// <summary>
@@ -22,7 +22,7 @@ namespace CAS
         Denied,
     }
 
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Privacy-Regulations" )]
+    [WikiPage( "https://cleveradssolutions.docs.page/docs/unity/privacy-regulations" )]
     public enum CCPAStatus
     {
         /// <summary>
@@ -39,7 +39,7 @@ namespace CAS
         OptInSale,
     }
 
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Privacy-Regulations" )]
+    [WikiPage( "https://cleveradssolutions.docs.page/docs/unity/privacy-regulations" )]
     public enum Audience
     {
         /// <summary>
@@ -74,7 +74,7 @@ namespace CAS
         NotChildren,
     }
 
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Configuring-SDK" )]
+    [WikiPage( "https://cleveradssolutions.docs.page/docs/unity/configuring-sdk" )]
     public interface IAdsSettings
     {
         /// <summary>

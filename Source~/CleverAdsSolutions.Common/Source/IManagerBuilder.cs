@@ -4,7 +4,7 @@ using System;
 
 namespace CAS
 {
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Initialize-SDK")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/initialize-sdk")]
     public interface IManagerBuilder : IAdsPreset
     {
         /// <summary>

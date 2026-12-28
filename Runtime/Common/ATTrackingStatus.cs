@@ -25,7 +25,7 @@ namespace CAS
     /// <summary>
     /// A class that provides a tracking authorization request and the tracking authorization status of the app.
     /// </summary>
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/App-Tracking-Transparency")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/privacy-regulations")]
     public static class ATTrackingStatus
     {
         /// <summary>

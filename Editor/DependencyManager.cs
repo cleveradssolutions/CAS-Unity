@@ -83,6 +83,22 @@ namespace CAS.UEditor
                 dep.installedVersion = dep.version;
                 return dep;
             }
+            if (network == AdNetwork.GoogleAds)
+            {
+                // Google Ads Next adapter issue for Android
+                Dependency adapter = null;
+                for (int i = 0; i < adapters.Length; i++)
+                {
+                    if (adapters[i].id == AdNetwork.GoogleAds)
+                    {
+                        if (adapter == null)
+                            adapter = adapters[i];
+                        if (adapters[i].IsInstalled())
+                            return adapters[i];
+                    }
+                }
+                return adapter;
+            }
             for (int i = 0; i < solutions.Length; i++)
             {
                 if (solutions[i].id == network)
@@ -173,27 +189,16 @@ namespace CAS.UEditor
         {
             return Find(AdNetwork.CrossPromotion);
         }
-
-        internal Dependency FindGoogleAds()
-        {
-            // Google Ads Next adapter issue for Android
-            for (int i = 0; i < adapters.Length; i++)
-            {
-                if (adapters[i].id == AdNetwork.GoogleAds && adapters[i].IsInstalled())
-                    return adapters[i];
-            }
-            return Find(AdNetwork.GoogleAds);
-        }
     }
 
     [Serializable]
     public partial class Dependency
     {
-        public const AdNetwork adBase = (AdNetwork)61;
-        public const AdNetwork adsOptimal = (AdNetwork)62;
-        public const AdNetwork adsFamilies = (AdNetwork)63;
-        public const AdNetwork adsPublishing = (AdNetwork)64;
-        public const AdNetwork noNetwork = (AdNetwork)65;
+        public const AdNetwork adBase = (AdNetwork)(-10);
+        public const AdNetwork adsOptimal = (AdNetwork)(-1);
+        public const AdNetwork adsFamilies = (AdNetwork)(-2);
+        public const AdNetwork adsPublishing = (AdNetwork)(-3);
+        public const AdNetwork noNetwork = AdNetwork.Unknown;
         public const string adBaseName = "Base";
         public const string adsOptimalName = "OptimalAds";
         public const string adsFamiliesName = "FamiliesAds";

@@ -11,7 +11,7 @@ In addition to the C# API, the plugin includes Ad Object components for Scene-ba
 
 ## Documentation
 Full integration guide, API reference, and mediation network setup:
-[cleveradssolutions/docs/Unity](https://docs.page/cleveradssolutions/docs/Unity)
+[cleveradssolutions/docs/Unity](https://cleveradssolutions.docs.page/docs/unity)
 
 ## Sample Application
 A working Unity project demonstrating all ad formats and integration patterns:

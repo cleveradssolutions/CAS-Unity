@@ -23,6 +23,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
@@ -37,6 +38,7 @@ namespace CAS.UEditor
     public static class CASPostprocessBuild
     {
         private const string unityProjectName = "Unity-iPhone";
+        private const string podfileFixMarker = "# CAS Postprocess PodfileFix";
         private const string trackingUsageDescriptionKey = "NSUserTrackingUsageDescription";
 
         // Must be between 40 and 50 to ensure that it's not overriden by Podfile generation (40)
@@ -70,9 +72,7 @@ namespace CAS.UEditor
             if (editorSettings.generateIOSDeepLinksForPromo && initSettings)
                 ApplyCrosspromoDynamicLinks(buildPath, initSettings, depManager);
 
-#if AppMetricaPodfileFix
             AddPodfileFixes(buildPath);
-#endif
 
             CASEditorUtils.Log("Postrocess Build done: " + MobileAds.wrapperVersion);
         }
@@ -153,26 +153,39 @@ namespace CAS.UEditor
             try
             {
                 var content = File.ReadAllText(path);
-                if (content.Contains("BUILD_LIBRARY_FOR_DISTRIBUTION"))
-                {
+                if (content.Contains(podfileFixMarker))
                     return;
-                }
 
-                var postInstallFix = new string[]{
+                // CocoaPods allows only one post_install hook per Podfile,
+                // so extend the existing hook if another script has already added it.
+                var hook = Regex.Match(content, @"^[ \t]*post_install\s+do\s*\|\s*(\w+)\s*\|", RegexOptions.Multiline);
+                var installer = hook.Success ? hook.Groups[1].Value : "installer";
+
+                var fix = string.Join("\n", new string[]{
                     "",
-                    "# CAS Postprocess AppMetricaPodfileFix",
-                    "post_install do |installer|",
-                    "  installer.pods_project.targets.each do |target|",
-                    "    if target.name == 'AppMetricaLibraryAdapter'",
-                    "      target.build_configurations.each do |config|",
+                    "  " + podfileFixMarker,
+                    "  " + installer + ".pods_project.targets.each do |target|",
+                    "    target.build_configurations.each do |config|",
+                    "      # Xcode 27 requires iOS 15.0 or newer",
+                    "      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0",
+                    "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'",
+                    "      end",
+#if AppMetricaPodfileFix
+                    "      if target.name == 'AppMetricaLibraryAdapter'",
                     "        config.build_settings['BUILD_LIBRARY_FOR_DISTRIBUTION'] = 'NO'",
                     "      end",
+#endif
                     "    end",
                     "  end",
-                    "end"
-                };
+                    ""
+                });
 
-                File.AppendAllLines(path, postInstallFix);
+                if (hook.Success)
+                    content = content.Insert(hook.Index + hook.Length, fix);
+                else
+                    content += "\npost_install do |installer|" + fix + "end\n";
+
+                File.WriteAllText(path, content);
             }
             catch (Exception e)
             {

@@ -1,5 +1,19 @@
 # CAS.AI Unity Plugin Change Log
 
+# [4.9.0] - 2026-12-28
+- Updated the [Android SDK to 4.9.0](https://github.com/cleveradssolutions/CAS-Android/releases) and [iOS SDK to 4.9.0](https://github.com/cleveradssolutions/CAS-iOS/releases).
+- Changed `OnInterstitialAdLoaded`, `OnRewardedAdLoaded` and `OnAppOpenAdLoaded` events so they are no longer called when there is no internet connection. In automatic load mode, these events are called once the internet connection is restored.
+- [Android] Fixed build error `javascriptengine:1.1.1' requires AGP 8.1.1` by `force: 'androidx.javascriptengine:javascriptengine:1.0.0-beta01` with Google Ads adapter for Unity versions below 6.0.
+- [Android] Fixed build error `Failed to transform slf4j-api-2.0.17.jar` by `force 'org.slf4j:slf4j-api:1.7.36'` with Bidease and Moloco adapters for Unity versions below 6.0.
+- [Android] Fixed build error `Failed to transform fb-adapter-5.7.1.aar` by `exclude group: 'com.brandio.ads', module: 'fb-adapter'` with DisplayIO adapter for Unity versions below 6.0.
+- [iOS] Fixed conflicting types for `UnityIsPaused` with Unity 6.6.
+- [iOS] Fixed Xcode 27 compatibility with CocoaPods by raising the `IPHONEOS_DEPLOYMENT_TARGET` of all pods to at least 15.0.
+- Added BidMachine adapter. (Closed beta)
+- Added alternative Pangle CSJ adapter. Mainland China traffic only. (Closed beta)
+- [Android] The default Google adapter is now the Google Next SDK, named Google Ads (artifact `:googlenext`) and recommended for new integrations. The legacy Google SDK adapter is now Google Ads Legacy (artifact `:google`).
+- [Android] Added Apptimism adapter. (Closed beta)
+- Updated the minimum supported Unity version to Unity 2022 LTS.
+
 # [4.8.3] - 2026-10-28
 - Updated the [Android SDK to 4.8.3](https://github.com/cleveradssolutions/CAS-Android/releases) and [iOS SDK to 4.8.3](https://github.com/cleveradssolutions/CAS-iOS/releases).
 - Added an option to include the Tenjin SDK without a Unity plugin. The CAS SDK can initialize Tenjin automatically.

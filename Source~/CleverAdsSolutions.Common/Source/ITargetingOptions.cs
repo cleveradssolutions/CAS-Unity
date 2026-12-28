@@ -10,7 +10,7 @@ namespace CAS
         Unknown, Male, Female
     }
 
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Initialize-CAS#targeting-options")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/initialize-cas#targeting-options")]
     public interface ITargetingOptions
     {
         /// <summary>

@@ -8,10 +8,16 @@
 #import <AVFoundation/AVFoundation.h>
 #import "CASUPluginUtil.h"
 
-#if __has_include("Unity/UnityInternalInterface.h")
-#import "Unity/UnityInternalInterface.h"
-#else
+#if __has_include("UnityInternalInterface.h")
+// Unity 6.6 move header to root.
+#import "UnityInternalInterface.h"
+#elif __has_include("Unity/UnityInternalInterface.h")
 // Unity 6.5 replaced int with bool in UnityIsPaused and UnityUpdateMuteState functions.
+#import "Unity/UnityInternalInterface.h"
+#elif __has_include("Unity/UnityInterface.h")
+// Unity 6.0 header
+#import "Unity/UnityInterface.h"
+#else
 extern int UnityIsPaused(void);
 extern void UnityPause(int pause);
 extern void UnityUpdateMuteState(int mute);

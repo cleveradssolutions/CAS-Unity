@@ -19,13 +19,13 @@ using UnityEngine;
 
 namespace CAS
 {
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Initialize-SDK")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/initialize-cas")]
     public static class MobileAds
     {
         /// <summary>
         /// The CAS Unity plugin wrapper version.
         /// </summary>
-        public const string wrapperVersion = "4.9.0-beta4";
+        public const string wrapperVersion = "4.9.0";
 
         /// <summary>
         /// Get singleton instance for configure all mediation managers.

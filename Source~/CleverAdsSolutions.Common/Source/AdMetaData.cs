@@ -4,7 +4,7 @@ using System.Text;
 
 namespace CAS
 {
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Impression-Level-Data")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/impression-level-data")]
     public abstract class AdMetaData
     {
         /// <summary>

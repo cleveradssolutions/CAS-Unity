@@ -42,6 +42,8 @@ namespace CAS
         Bidease = 74,
         Moloco = 76,
         BlueSea = 78,
+        Apptimism = 80,
+        PangleCSJ = 81,
     }
 
     public static class AdNetworkExtension
@@ -83,6 +85,8 @@ namespace CAS
                 case AdNetwork.Bidease: return "Bse";
                 case AdNetwork.Moloco: return "Mol";
                 case AdNetwork.BlueSea: return "BS";
+                case AdNetwork.Apptimism: return "Apt";
+                case AdNetwork.PangleCSJ: return "PaC";
                 default: return string.Empty;
             }
         }

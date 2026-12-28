@@ -21,7 +21,7 @@ namespace CAS
     /// Interface for managing CAS mediation.
     /// Get instance using the CAS.MobileAds.BuildManager() builder.
     /// </summary>
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Initialize-SDK")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/initialize-sdk")]
     public interface IMediationManager
     {
         #region Interstitial Ads events

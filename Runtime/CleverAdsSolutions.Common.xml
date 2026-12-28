@@ -302,6 +302,33 @@
             Geography appears as in a region with no regulation in force.
             </summary>
         </member>
+        <member name="T:CAS.EventExecutor">
+            <summary>
+            Callbacks from CleverAdsSolutions are not guaranteed to be called on Unity thread.
+            You can use EventExecutor to schedule each calls on the next Update() loop
+            </summary>
+        </member>
+        <member name="M:CAS.EventExecutor.Initialize">
+            <summary>
+            Creation of the Executor component if needed.
+            </summary>
+        </member>
+        <member name="M:CAS.EventExecutor.IsActive">
+            <summary>
+            Is initialized already.
+            </summary>
+        </member>
+        <member name="M:CAS.EventExecutor.IsOnMainThread">
+            <summary>
+            Returns true if the current thread is the Unity main thread.
+            </summary>
+        </member>
+        <member name="M:CAS.EventExecutor.Add(System.Action)">
+            <summary>
+            Execute action on the next Update() loop in Unity Thread.
+            <para>Warning! To enable EventExecutor requires call once static <see cref="M:CAS.EventExecutor.Initialize"/> method.</para>
+            </summary>
+        </member>
         <member name="F:CAS.ConsentStatus.Undefined">
             <summary>
             Mediation ads network behavior
@@ -1103,48 +1130,6 @@
             <para>Reduces memory reservations for advertising content.</para>
             </summary>
         </member>
-        <member name="F:CAS.PriceAccuracy.Floor">
-            <summary>
-            The estimated revenue, can also be a minimum price (floor) for ad impression.
-            </summary>
-        </member>
-        <member name="F:CAS.PriceAccuracy.Bid">
-            <summary>
-            The revenue provided as part of the real-time auction.
-            </summary>
-        </member>
-        <member name="F:CAS.PriceAccuracy.Undisclosed">
-            <summary>
-            The revenue is '0', when the demand source does not agree to disclose the payout of impression.
-            </summary>
-        </member>
-        <member name="T:CAS.EventExecutor">
-            <summary>
-            Callbacks from CleverAdsSolutions are not guaranteed to be called on Unity thread.
-            You can use EventExecutor to schedule each calls on the next Update() loop
-            </summary>
-        </member>
-        <member name="M:CAS.EventExecutor.Initialize">
-            <summary>
-            Creation of the Executor component if needed.
-            </summary>
-        </member>
-        <member name="M:CAS.EventExecutor.IsActive">
-            <summary>
-            Is initialized already.
-            </summary>
-        </member>
-        <member name="M:CAS.EventExecutor.IsOnMainThread">
-            <summary>
-            Returns true if the current thread is the Unity main thread.
-            </summary>
-        </member>
-        <member name="M:CAS.EventExecutor.Add(System.Action)">
-            <summary>
-            Execute action on the next Update() loop in Unity Thread.
-            <para>Warning! To enable EventExecutor requires call once static <see cref="M:CAS.EventExecutor.Initialize"/> method.</para>
-            </summary>
-        </member>
         <member name="F:CAS.MediationExtras.tenjinSDKKey">
             <summary>
             Provide TENJIN SDK KEY with CAS SDK initialization to allow CAS initialize Tenjin SDK automatically.
@@ -1171,6 +1156,21 @@
              <para>For information about how to implement Facebook’s Limited Data Use flag in California,
              visit <a href="https://developers.facebook.com/docs/marketing-apis/data-processing-options">Facebook’s developer documentation</a>.</para>
              </summary>
+        </member>
+        <member name="F:CAS.PriceAccuracy.Floor">
+            <summary>
+            The estimated revenue, can also be a minimum price (floor) for ad impression.
+            </summary>
+        </member>
+        <member name="F:CAS.PriceAccuracy.Bid">
+            <summary>
+            The revenue provided as part of the real-time auction.
+            </summary>
+        </member>
+        <member name="F:CAS.PriceAccuracy.Undisclosed">
+            <summary>
+            The revenue is '0', when the demand source does not agree to disclose the payout of impression.
+            </summary>
         </member>
         <member name="T:CAS.PurchaseInfo">
             <summary>

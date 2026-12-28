@@ -9,7 +9,7 @@ namespace CAS
     public delegate void CASViewEventWithError(IAdView view, AdError error);
     public delegate void CASViewEventWithMeta(IAdView view, AdMetaData data);
 
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Banner-Ads")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/banner-ads")]
     public interface IAdView : IDisposable
     {
         /// <summary>

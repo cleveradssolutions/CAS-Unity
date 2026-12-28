@@ -2,7 +2,7 @@
 
 namespace CAS
 {
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Banner-Ads#ad-size" )]
+    [WikiPage( "https://cleveradssolutions.docs.page/docs/unity/banner-ads#ad-size" )]
     public enum AdSize
     {
         // 0 Index reserved for internal logic

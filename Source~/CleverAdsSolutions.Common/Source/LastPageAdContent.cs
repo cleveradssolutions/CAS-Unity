@@ -6,7 +6,6 @@ using UnityEngine;
 namespace CAS
 {
     [Serializable]
-    [WikiPage( "https://docs.page/cleveradssolutions/docs/Unity/Configuring-Last-Page-Ad" )]
     public class LastPageAdContent
     {
         [SerializeField]

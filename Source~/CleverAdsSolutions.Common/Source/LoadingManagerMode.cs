@@ -4,7 +4,7 @@ using System;
 
 namespace CAS
 {
-    [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Other-Options#loading-mode")]
+    [WikiPage("https://cleveradssolutions.docs.page/docs/unity/other-options#loading-mode")]
     public enum LoadingManagerMode
     {
         [Obsolete("Not longer support, replaced to Auto")]

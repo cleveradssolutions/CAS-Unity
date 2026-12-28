@@ -19,7 +19,7 @@ namespace CAS
         /// in line with your own legal obligations, platform terms, and commitments you’ve made to your users</para>
         /// <para>Value "0" flag to inform Audience Network to not be able to deliver personalized ads.</para>
         /// </summary>
-        [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Additional-Meta-AudienceNetwork-steps")]
+        [WikiPage("https://cleveradssolutions.docs.page/docs/unity/additional-meta-audiencenetwork-steps")]
         public static string facebookAdvertiserTracking = "FB_track";
 
         /// <summary>
@@ -33,7 +33,7 @@ namespace CAS
         /// <para>For information about how to implement Facebook’s Limited Data Use flag in California,
         /// visit <a href="https://developers.facebook.com/docs/marketing-apis/data-processing-options">Facebook’s developer documentation</a>.</para>
         /// </summary>
-        [WikiPage("https://docs.page/cleveradssolutions/docs/Unity/Additional-Meta-AudienceNetwork-steps")]
+        [WikiPage("https://cleveradssolutions.docs.page/docs/unity/additional-meta-audiencenetwork-steps")]
         public static string facebookDataProcessing = "FB_dp";
     }
 }
