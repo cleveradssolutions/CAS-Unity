@@ -199,6 +199,7 @@ namespace CAS.UEditor
         public const AdNetwork adsFamilies = (AdNetwork)(-2);
         public const AdNetwork adsPublishing = (AdNetwork)(-3);
         public const AdNetwork noNetwork = AdNetwork.Unknown;
+        public const AdNetwork noRequire = (AdNetwork)65;
         public const string adBaseName = "Base";
         public const string adsOptimalName = "OptimalAds";
         public const string adsFamiliesName = "FamiliesAds";
@@ -230,6 +231,8 @@ namespace CAS.UEditor
             public string name;
             public string version;
             public bool embed;
+            public string spm = string.Empty;
+            public string spmUrl = string.Empty;
 
             public SDK(string name, string version, bool addToAllTargets = false)
             {

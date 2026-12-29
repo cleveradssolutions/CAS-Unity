@@ -59,6 +59,7 @@ namespace CAS.UEditor
                 var appTargetGuid = project.GetAppGUID();
                 var frameworkTargetGuid = project.GetFrameworkGUID();
                 project.EnableSwiftLibraries(appTargetGuid, frameworkTargetGuid);
+                project.AddLinkerFlagForCAS(appTargetGuid, "-ObjC");
                 project.FixLibrariesExecutablePath(appTargetGuid, depManager);
                 project.AddCASConfigResources(buildPath, appTargetGuid, initSettings);
 
@@ -117,7 +118,7 @@ namespace CAS.UEditor
                 project.LocalizeUserTrackingDescription(buildPath, appTargetGuid, editorSettings.userTrackingUsageDescription);
 
 #if EmbedDynamicFrameworks
-                if (IsStaticPodInstallUsed(buildPath))
+                if (!IsSwiftPackageManagerUsed() && IsStaticPodInstallUsed(buildPath))
                 {
                     var depManager = DependencyManager.Create(BuildTarget.iOS, Audience.Mixed, true);
                     project.AddEmbeddablePaths(appTargetGuid, depManager);
@@ -135,10 +136,13 @@ namespace CAS.UEditor
             });
 
 #if DisableBitcode
-            EditXCProject(Path.Combine(buildPath, "Pods"), "Pods", (project) =>
+            if (!IsSwiftPackageManagerUsed())
             {
-                project.SetBitcodeEnabled(project.ProjectGuid(), false);
-            });
+                EditXCProject(Path.Combine(buildPath, "Pods"), "Pods", (project) =>
+                {
+                    project.SetBitcodeEnabled(project.ProjectGuid(), false);
+                });
+            }
 #endif
         }
 
@@ -147,7 +151,6 @@ namespace CAS.UEditor
             var path = Path.Combine(buildPath, "Podfile");
             if (!File.Exists(path))
             {
-                Debug.LogError(CASEditorUtils.logTag + "Not found: " + path);
                 return;
             }
             try
@@ -494,14 +497,32 @@ namespace CAS.UEditor
             }
         }
 
+        private static bool IsSwiftPackageManagerUsed()
+        {
+            return CASEditorUtils.GetIOSResolverSetting<bool>("SwiftPackageManagerEnabled");
+        }
+
+        private static void AddLinkerFlagForCAS(this PBXProject project, string targetGuid, string flag)
+        {
+            var current = project.GetBuildPropertyForAnyConfig(targetGuid, "OTHER_LDFLAGS");
+            if (!string.IsNullOrEmpty(current))
+            {
+                foreach (var value in current.Split(' ', '\t', '\n'))
+                {
+                    if (value == flag)
+                        return;
+                }
+            }
+            project.AddBuildProperty(targetGuid, "OTHER_LDFLAGS", flag);
+        }
+
 #if EmbedDynamicFrameworks
         private static bool IsStaticPodInstallUsed(string buildPath)
         {
             var podPath = Path.Combine(buildPath, "Podfile");
             if (!File.Exists(podPath))
             {
-                Debug.LogWarning(CASEditorUtils.logTag + "IsStaticPodInstallUsed Not found path: " + podPath);
-                return true;
+                return false;
             }
             try
             {

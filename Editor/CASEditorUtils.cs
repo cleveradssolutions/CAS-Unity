@@ -25,6 +25,7 @@ namespace CAS.UEditor
         public const int targetIOSVersion = 15;
 
         public const string gitRootURL = "https://github.com/cleveradssolutions/";
+        public const string casSpmUrl = gitRootURL + "CAS-iOS.git";
         private const string docsURL = "https://docs.page/cleveradssolutions/docs/Unity";
         public const string websiteURL = "https://cas.ai";
 
@@ -45,7 +46,7 @@ namespace CAS.UEditor
 
         public static System.Version minEDM4UVersion
         {
-            get { return new System.Version(1, 2, 183); }
+            get { return new System.Version(1, 2, 186); }
         }
 
         private static System.Version edmVersion;
@@ -521,6 +522,48 @@ namespace CAS.UEditor
                 Debug.LogWarning(logTag + settingsTypeName + " error: " + e.Message);
             }
             return default(T);
+        }
+
+        public static void SetIOSResolverSetting(string property, object value)
+        {
+            const string assemblyName = "Google.IOSResolver";
+            const string settingsTypeName = "Google.IOSResolver, " + assemblyName;
+            try
+            {
+                var settingsType = Type.GetType(settingsTypeName, false);
+                var prop = settingsType == null ? null
+                    : settingsType.GetProperty(property, BindingFlags.Public | BindingFlags.Static);
+                if (prop != null && prop.CanWrite)
+                    prop.SetValue(null, value, null);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning(logTag + settingsTypeName + " set error: " + e.Message);
+            }
+        }
+
+        public static string GetConsolidatedDependencyName(BuildTarget platform)
+        {
+            return "CAS" + platform.ToString() + "Dependencies";
+        }
+
+        public static string GetConsolidatedDependencyPath(BuildTarget platform)
+        {
+            var depFileName = GetConsolidatedDependencyName(platform);
+            var foundDepFiles = AssetDatabase.FindAssets(depFileName);
+            for (int i = 0; i < foundDepFiles.Length; i++)
+            {
+                var pathToFile = AssetDatabase.GUIDToAssetPath(foundDepFiles[i]);
+                if (pathToFile.EndsWith(depFileName + ".xml") && pathToFile.StartsWith("Assets/"))
+                    return pathToFile;
+            }
+            return null;
+        }
+
+        public static string GetConsolidatedDependencyPathOrDefault(BuildTarget platform)
+        {
+            return GetConsolidatedDependencyPath(platform)
+                ?? editorFolderPath + "/" + GetConsolidatedDependencyName(platform) + ".xml";
         }
         #endregion
 
